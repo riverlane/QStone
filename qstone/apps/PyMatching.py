@@ -180,11 +180,11 @@ class PyMatching(Computation):  # pylint:disable=invalid-name
             creg_ranges = self.get_creg_indexes(fid.read())
 
         # Convert syndromes to np array and write to path
-        meas = results["measurements"]
+        meas = np.asarray(results["measurements"], dtype=bool)
         dets_idx = creg_ranges["dets"]
         obs_idx = creg_ranges["obs"]
-        syndrome = np.array(meas[dets_idx[0] : dets_idx[1]], dtype=bool)
-        obs = np.array(meas[obs_idx[0] : obs_idx[1]], dtype=bool)
+        syndrome = meas[:, dets_idx[0] : dets_idx[1] + 1]
+        obs = meas[:, obs_idx[0] : obs_idx[1] + 1]
 
         syndrome_path = os.path.join(
             datapath, f"PyMatching_{os.environ['JOB_ID']}_syndromes.npz"

@@ -201,3 +201,45 @@ def test_pre_custom_app(tmp_path, env):
     compute_src = get_computation_src("tests.data.apps.custom1.Custom1").from_json()
     compute_src.pre(tmp_path)
     assert os.path.exists(os.path.join(tmp_path, "pre.txt"))
+
+
+def test_qasm_circuit_random_sample_multidigit_and_named_registers():
+    """Verify multi-digit qubit indices and non-'q' register names are parsed intact."""
+    from qstone.utils.utils import qasm_circuit_random_sample
+
+    qasm = (
+        "OPENQASM 2.0;\n"
+        "qreg q[13];\n"
+        "qreg anc[13];\n"
+        "creg c[4];\n"
+        "measure q[0] -> c[0];\n"
+        "measure q[9] -> c[1];\n"
+        "measure q[10] -> c[2];\n"
+        "measure anc[12] -> c[3];\n"
+    )
+    out = qasm_circuit_random_sample(qasm, repetitions=2)
+    assert out["mapping"] == [0, 9, 10, 12]
+
+
+def test_pymatching_run_slices_syndrome_and_obs_columns(tmp_path, env):
+    """Verify PyMatching.run slices columns inclusively rather than rows."""
+    qasm = "OPENQASM 2.0;\ncreg dets[12];\ncreg obs[1];\n"
+    (tmp_path / "PyMatching_test.qasm").write_text(qasm, encoding="utf-8")
+
+    # 5 shots x 13 bits: first 12 columns are detectors, column 12 is observable.
+    shots = [[(r + c) % 2 for c in range(13)] for r in range(5)]
+
+    class _FakeConnector:
+        def run(self, qasm, reps):
+            return {"measurements": shots}
+
+    compute_src = get_computation_src("PyMatching").from_json()
+    compute_src.run(str(tmp_path), _FakeConnector())
+
+    with np.load(tmp_path / "PyMatching_test_syndromes.npz") as data:
+        np.testing.assert_array_equal(
+            data["syn"], np.asarray(shots, dtype=bool)[:, :12]
+        )
+        np.testing.assert_array_equal(
+            data["obs"], np.asarray(shots, dtype=bool)[:, 12:]
+        )

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - removed `safety` from the `security` extra (it pins vulnerable `filelock<4.0`)
 - moved `pip-audit` from runtime dependencies to the `security` extra
 - capped `pyquil<4.18`: newer releases depend on `jax`, which requires `numpy>=2` and conflicts with our `numpy<2` pin
+- fixed qubit indices with more than one digit being cut to the first digit in `qasm_circuit_random_sample`
+- fixed the PyMatching app slicing shots instead of syndrome and observable bits
 
 ## [0.2.1] - 2025-01-03
 
