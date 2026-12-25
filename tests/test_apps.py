@@ -210,7 +210,7 @@ def test_qasm_circuit_random_sample_multidigit_and_named_registers():
     qasm = (
         "OPENQASM 2.0;\n"
         "qreg q[13];\n"
-        "qreg anc[4];\n"
+        "qreg anc[13];\n"
         "creg c[4];\n"
         "measure q[0] -> c[0];\n"
         "measure q[9] -> c[1];\n"
