@@ -120,8 +120,8 @@ def qasm_circuit_random_sample(qasm: str, repetitions: int) -> Dict:
     mapping = []
     qreg_meas = re.findall(r"[a-zA-Z]\w*\[\d+\] -> ", qasm)
     for qreg in qreg_meas:
-        trimmed = qreg[len("q[")]
-        mapping.append(int(re.findall(r"\d+", trimmed)[0]))
+        trimmed = qreg[qreg.index("[") + 1 : qreg.index("]")]
+        mapping.append(int(trimmed))
 
     # Generate a random readout per shot
     measurements = []
