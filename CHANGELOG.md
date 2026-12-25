@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - migrated packaging from Poetry to uv: PEP 621 metadata, `uv_build` backend and `uv.lock`
 - moved the `test`, `lint`, `security` and `docs` extras to dependency groups; `mpi` remains an extra
 - capped `pyquil<4.18`: newer releases pull in `jax` as a dependency
+- fixed qubit indices with more than one digit being cut to the first digit in `qasm_circuit_random_sample`
+- fixed the PyMatching app slicing shots instead of syndrome and observable bits
 
 ## [0.2.1] - 2025-01-03
 
