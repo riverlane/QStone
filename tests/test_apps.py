@@ -237,5 +237,9 @@ def test_pymatching_run_slices_syndrome_and_obs_columns(tmp_path, env):
     compute_src.run(str(tmp_path), _FakeConnector())
 
     with np.load(tmp_path / "PyMatching_test_syndromes.npz") as data:
-        np.testing.assert_array_equal(data["syn"], np.asarray(shots, dtype=bool)[:, :12])
-        np.testing.assert_array_equal(data["obs"], np.asarray(shots, dtype=bool)[:, 12:])
+        np.testing.assert_array_equal(
+            data["syn"], np.asarray(shots, dtype=bool)[:, :12]
+        )
+        np.testing.assert_array_equal(
+            data["obs"], np.asarray(shots, dtype=bool)[:, 12:]
+        )
