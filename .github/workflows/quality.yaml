@@ -133,4 +133,7 @@ jobs:
           /tmp/wheel-venv/bin/qstone --help
           mkdir qstone-out
           /tmp/wheel-venv/bin/qstone generate -i "$GITHUB_WORKSPACE/tests/data/generator/config_single.json" -o qstone-out -n 3 -s bare_metal
-          tar tzf qstone-out/bare_metal_user0.qstone.tar.gz | grep qstone_suite/type_exec_VQE.sh
+          # Job types are sampled at random, so accept any generated job script
+          tar tzf qstone-out/bare_metal_user0.qstone.tar.gz > contents.txt
+          grep -x 'qstone_suite/initialise.sh' contents.txt
+          grep -Ex 'qstone_suite/type_exec_[A-Za-z]+\.sh' contents.txt
