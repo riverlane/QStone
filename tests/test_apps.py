@@ -243,3 +243,33 @@ def test_pymatching_run_slices_syndrome_and_obs_columns(tmp_path, env):
         np.testing.assert_array_equal(
             data["obs"], np.asarray(shots, dtype=bool)[:, 12:]
         )
+
+
+def test_pymatching_run_handles_empty_and_single_flat_shot(tmp_path, env):
+    """Verify PyMatching.run preserves 2-D output shapes for empty and 1-D single-shot results."""
+    qasm = "OPENQASM 2.0;\ncreg dets[12];\ncreg obs[1];\n"
+    (tmp_path / "PyMatching_test.qasm").write_text(qasm, encoding="utf-8")
+
+    class _FakeConnector:
+        def __init__(self, measurements):
+            self._measurements = measurements
+
+        def run(self, qasm, reps):
+            return {"measurements": self._measurements}
+
+    compute_src = get_computation_src("PyMatching").from_json()
+
+    compute_src.run(str(tmp_path), _FakeConnector([]))
+    with np.load(tmp_path / "PyMatching_test_syndromes.npz") as data:
+        assert data["syn"].shape == (0, 12)
+        assert data["obs"].shape == (0, 1)
+
+    flat_shot = [i % 2 for i in range(13)]
+    compute_src.run(str(tmp_path), _FakeConnector(flat_shot))
+    with np.load(tmp_path / "PyMatching_test_syndromes.npz") as data:
+        np.testing.assert_array_equal(
+            data["syn"], np.asarray([flat_shot], dtype=bool)[:, :12]
+        )
+        np.testing.assert_array_equal(
+            data["obs"], np.asarray([flat_shot], dtype=bool)[:, 12:]
+        )

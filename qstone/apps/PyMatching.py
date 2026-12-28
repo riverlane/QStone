@@ -181,6 +181,9 @@ class PyMatching(Computation):  # pylint:disable=invalid-name
 
         # Convert syndromes to np array and write to path
         meas = np.asarray(results["measurements"], dtype=bool)
+        if meas.ndim == 1:
+            width = max(end for _, end in creg_ranges.values()) + 1
+            meas = meas.reshape(1, -1) if meas.size else meas.reshape(0, width)
         dets_idx = creg_ranges["dets"]
         obs_idx = creg_ranges["obs"]
         syndrome = meas[:, dets_idx[0] : dets_idx[1] + 1]
