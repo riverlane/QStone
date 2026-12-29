@@ -199,3 +199,68 @@ def test_jsrun_batch_valid(tmp_path, test_input, usrs):
         assert "jsrun -special_setting=True" in bsub_script
 
         assert scheduler.run(bsub_script)
+
+
+def test_generate_user_jobs_without_optional_fields():
+    """Omitting app_args or app_logging_level should still emit all requested jobs."""
+    import pandas as pa
+
+    usr_cfg = pa.Series({"user": "user0", "computations": {"RB": 1.0}})
+    jobs_cfg = pa.DataFrame(
+        [
+            {
+                "type": "RB",
+                "qubits": [4],
+                "num_shots": [100],
+                "walltime": 10,
+                "nthreads": 2,
+                "app_logging_level": 3,
+            }
+        ]
+    )
+    jobs, job_types = generator._generate_user_jobs(usr_cfg, jobs_cfg, [1.0], 5)
+    assert len(jobs) == 5
+    assert job_types == {"RB"}
+    for idx, job in enumerate(jobs):
+        cmd, qubits, job_id, shots, log_level, app_args = job
+        assert cmd.endswith(" RB")
+        assert qubits == 4
+        assert job_id == idx
+        assert shots == 100
+        assert log_level == 3
+        assert app_args == ""
+
+
+def test_generate_user_jobs_mixed_optional_fields_preserve_count_and_alignment():
+    """Missing optional fields in a subset of jobs must not drop or misalign jobs."""
+    import numpy as np
+    import pandas as pa
+
+    np.random.seed(0)
+    usr_cfg = pa.Series({"user": "user0", "computations": {"VQE": 0.5, "RB": 0.5}})
+    jobs_cfg = pa.DataFrame(
+        [
+            {
+                "type": "VQE",
+                "qubits": [2],
+                "num_shots": [50],
+            },
+            {
+                "type": "RB",
+                "qubits": [4],
+                "num_shots": [100],
+                "app_logging_level": 1,
+                "app_args": {"special_param": 5},
+            },
+        ]
+    )
+    jobs, _ = generator._generate_user_jobs(usr_cfg, jobs_cfg, [0.5, 0.5], 20)
+    assert len(jobs) == 20
+    expected_rb_args = generator._to_bytes({"special_param": 5})
+    for idx, (cmd, qubits, job_id, shots, log_level, app_args) in enumerate(jobs):
+        assert job_id == idx
+        if cmd.endswith(" VQE"):
+            assert (qubits, shots, log_level, app_args) == (2, 50, 2, "")
+        else:
+            assert cmd.endswith(" RB")
+            assert (qubits, shots, log_level, app_args) == (4, 100, 1, expected_rb_args)
