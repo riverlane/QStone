@@ -192,24 +192,38 @@ def _generate_user_jobs(
 
     def_qubits = 2
     def_shots = 100
+    def_logging_level = 2
     for j in job_types:
         app_cfg = jobs_cfg[jobs_cfg["type"] == j]
         if app_cfg.empty:
             num_qubits.append(def_qubits)
             num_shots.append(def_shots)
             app_args.append("")
-            app_logging_level.append(2)
+            app_logging_level.append(def_logging_level)
         else:
-            num_qubits.append(_randomise(app_cfg["qubits"], def_qubits))
-            num_shots.append(_randomise(app_cfg["num_shots"], def_shots))
+            num_qubits.append(
+                _randomise(app_cfg["qubits"], def_qubits)
+                if "qubits" in app_cfg.columns
+                else def_qubits
+            )
+            num_shots.append(
+                _randomise(app_cfg["num_shots"], def_shots)
+                if "num_shots" in app_cfg.columns
+                else def_shots
+            )
+            arg_val = ""
             if "app_args" in app_cfg.columns:
                 t = app_cfg["app_args"].tolist()[0]
-                if not _check_nan(t):
-                    app_args.append(_to_bytes(t))
+                if t is not None and not _check_nan(t):
+                    arg_val = _to_bytes(t)
+            app_args.append(arg_val)
+
+            logging_val = def_logging_level
             if "app_logging_level" in app_cfg.columns:
                 t = app_cfg["app_logging_level"].tolist()[0]
-                if not _check_nan(t):
-                    app_logging_level.append(int(t))
+                if t is not None and not _check_nan(t):
+                    logging_val = int(t)
+            app_logging_level.append(logging_val)
     # Assign job id and pack
     job_ids = list(range(len(job_types)))
     return (
